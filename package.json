@@ -1,0 +1,10 @@
+{
+  "name": "rokid-escape-lite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "逃离家人 · 眼镜版（Rokid AIUI / Ink）",
+  "scripts": {
+    "dev": "aiui dev",
+    "preview": "npx serve ."
+  }
+}
