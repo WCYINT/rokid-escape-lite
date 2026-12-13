@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>逃离家人 · 眼镜版预览</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; color: #e8f5e9;
+    font-family: -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; }
+  /* 模拟眼镜画面：竖屏窄幅、单色、高对比 */
+  #stage { max-width: 420px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column;
+    padding: 18px 16px 22px; box-sizing: border-box; gap: 10px; }
+  .hud { display: flex; justify-content: space-between; align-items: baseline; }
+  .room { font-size: 30px; font-weight: 700; letter-spacing: 2px; }
+  .pips { font-size: 17px; opacity: .85; letter-spacing: 3px; }
+  .msg { font-size: 20px; line-height: 1.65; min-height: 5.2em; margin: 6px 0; }
+  .keys { font-size: 15px; opacity: .72; }
+  .row { display: flex; gap: 10px; }
+  .btn { flex: 1; border: 1px solid #6f8f74; border-radius: 10px; padding: 14px 10px;
+    text-align: center; font-size: 19px; background: #0b1a0e; user-select: none; }
+  .btn:active { background: #16301b; }
+  .btn.small { font-size: 16px; padding: 11px 10px; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .over { font-size: 22px; margin-top: 8px; }
+  .hint { font-size: 13px; opacity: .55; margin-top: auto; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="hud"><div class="room" id="room">卧室</div><div class="pips" id="pips">危险 ○○○</div></div>
+  <div class="msg" id="msg"></div>
+  <div class="keys" id="keys">钥匙 0/5</div>
+  <div class="row" id="acts">
+    <div class="btn" id="btnSearch">搜 索</div>
+    <div class="btn" id="btnHide">躲 起 来</div>
+  </div>
+  <div class="col" id="exits"></div>
+  <div class="over" id="over" style="display:none"></div>
+  <div class="hint">按 S 搜索 · H 躲藏 · 数字键选择出口 · R 重开</div>
+</div>
+<script src="./game/core.js"></script>
+<script>
+(() => {
+  const R = window.EscapeCore.ROOMS;
+  const g = window.EscapeCore.create();
+  const s = g.state;
+  const $ = (id) => document.getElementById(id);
+
+  function render() {
+    $('room').textContent = R[s.room].name;
+    let p = '';
+    for (let i = 0; i < g.dangerMax; i++) p += i < s.danger ? '●' : '○';
+    $('pips').textContent = '危险 ' + p;
+    $('msg').textContent = s.message;
+    $('keys').textContent = '钥匙 ' + s.keys.length + '/5' + (s.hidden ? ' · 藏身中' : '');
+    $('btnHide').textContent = s.hidden ? '出 来' : '躲 起 来';
+
+    const over = !!s.over;
+    $('acts').style.display = over ? 'none' : 'flex';
+    $('over').style.display = over ? 'block' : 'none';
+    $('exits').innerHTML = '';
+    if (over) {
+      $('over').innerHTML = (s.over === 'win' ? '🏁 逃出去了' : '😖 被抓住了') +
+        '<div style="margin-top:10px"><div class="btn" id="btnReset">再来一次</div></div>';
+      $('btnReset').onclick = () => { g.reset(); render(); };
+      return;
+    }
+    R[s.room].exits.forEach((k, i) => {
+      const d = document.createElement('div');
+      d.className = 'btn small';
+      d.textContent = (i + 1) + ' · 去 ' + R[k].name;
+      d.onclick = () => { g.go(k); render(); };
+      $('exits').appendChild(d);
+    });
+  }
+
+  $('btnSearch').onclick = () => { g.search(); render(); };
+  $('btnHide').onclick = () => { g.hide(); render(); };
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 's') { g.search(); render(); }
+    else if (k === 'h') { g.hide(); render(); }
+    else if (k === 'r') { g.reset(); render(); }
+    else if (/^[1-9]$/.test(k)) {
+      const idx = +k - 1;
+      const exit = R[s.room].exits[idx];
+      if (exit) { g.go(exit); render(); }
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
